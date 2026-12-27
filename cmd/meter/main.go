@@ -4,12 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
 	"os"
 	"os/exec"
 	"os/signal"
+	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -24,11 +27,15 @@ var tools = []string{"iptables", "ip6tables"}
 var mu sync.Mutex
 
 type Plan struct {
-	Limit, Offset int64
-	Day, Warn     int
-	Enabled       bool
+	Limit, Offset, Cap int64
+	Rollover           bool
+	Priority           string
+	Day, Warn          int
+	Enabled            bool
 }
 type State struct {
+	Ledger
+	Today string
 	Plan
 	Since, Next, Period, Boot string
 	RX, TX                    int64
@@ -51,11 +58,13 @@ func cycle(t time.Time, d int) (string, string) {
 	return a.Format("2006-01-02"), a.AddDate(0, 1, 0).Format("2006-01-02")
 }
 func (p Plan) valid() bool {
-	return p.Day >= 1 && p.Day <= 28 && p.Warn >= 1 && p.Warn <= 100 && p.Limit >= 0 && p.Limit <= 1000000000000000 && p.Offset >= 0 && p.Offset <= 1000000000000000 && (!p.Enabled || p.Limit > 0)
+	return p.Cap >= 0 && p.Cap <= maxBytes && (p.Priority == "" || p.Priority == "expiry" || p.Priority == "base" || p.Priority == "packs") && p.Day >= 1 && p.Day <= 28 && p.Warn >= 1 && p.Warn <= 100 && p.Limit >= 0 && p.Limit <= 1000000000000000 && p.Offset >= 0 && p.Offset <= 1000000000000000 && (!p.Enabled || p.Limit > 0)
 }
 func (x *State) update(t time.Time, boot string, raw [4]int64) {
+	x.Today = t.In(zone).Format(time.DateOnly)
 	period, next := cycle(t, x.Day)
 	if x.Period != "" && period > x.Period {
+		x.closePeriod(period)
 		x.RX = 0
 		x.TX = 0
 		x.Offset = 0
@@ -65,21 +74,27 @@ func (x *State) update(t time.Time, boot string, raw [4]int64) {
 		x.Period = period
 		x.Next = next
 	}
+	var rx, tx int64
 	for i, n := range raw {
 		delta := n
 		if boot == x.Boot && n >= x.Raw[i] {
 			delta -= x.Raw[i]
 		}
 		if i%2 == 0 {
-			x.RX += delta
+			rx += delta
 		} else {
-			x.TX += delta
+			tx += delta
 		}
+	}
+	if !x.Blocked {
+		x.allocate(rx+tx, x.Today)
+		x.RX += rx
+		x.TX += tx
 	}
 	x.Boot = boot
 	x.Raw = raw
 }
-func (x State) over() bool { return x.Enabled && x.Limit > 0 && x.RX+x.TX+x.Offset >= x.Limit }
+func (x State) over() bool { return x.Enabled && x.Limit > 0 && x.balance(x.Today).Left == 0 }
 func run(bin string, args ...string) (string, error) {
 	ctx, c := context.WithTimeout(context.Background(), 4*time.Second)
 	defer c()
@@ -157,7 +172,7 @@ func save() error {
 
 var boot string
 
-func tick(plan *Plan) error {
+func tick(plan *Change) error {
 	raw, blocks, e := sample()
 	if e != nil {
 		if e = setup(); e != nil {
@@ -169,18 +184,20 @@ func tick(plan *Plan) error {
 		}
 	}
 	prev := s
+	prev.Packs = slices.Clone(s.Packs)
 	s.Error = ""
 	now := time.Now().In(zone)
 	s.update(now, boot, raw)
 	if plan != nil {
-		s.Plan = *plan
-		s.Period, s.Next = cycle(now, s.Day)
+		if e := s.change(*plan, now); e != nil {
+			return e
+		}
 	}
 	want := s.over()
-	if prev != s {
+	if !reflect.DeepEqual(prev, s) {
 		dirty = true
 	}
-	if want != s.Blocked || plan != nil || dirty && time.Since(lastSave) > time.Minute {
+	if want != s.Blocked || plan != nil || prev.Period != s.Period || dirty && time.Since(lastSave) > time.Minute {
 		if e = save(); e != nil {
 			if plan != nil {
 				s = prev
@@ -209,21 +226,23 @@ func handle(w http.ResponseWriter, r *http.Request) {
 	mu.Lock()
 	defer mu.Unlock()
 	if r.Method == "POST" {
-		var p Plan
-		d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+		var p Change
+		d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
 		d.DisallowUnknownFields()
-		if d.Decode(&p) != nil || !p.valid() {
+		if d.Decode(&p) != nil || d.Decode(new(any)) != io.EOF {
 			http.Error(w, "参数无效", 400)
 			return
 		}
 		if e := tick(&p); e != nil {
-			s.Error = e.Error()
-			http.Error(w, s.Error, 500)
+			http.Error(w, e.Error(), 409)
 			return
 		}
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(s)
+	json.NewEncoder(w).Encode(struct {
+		State
+		Balance Balance
+	}{s, s.balance(s.Today)})
 }
 func main() {
 	id, e := os.ReadFile("/proc/sys/kernel/random/boot_id")

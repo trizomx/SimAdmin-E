@@ -21,7 +21,7 @@ flowchart TD
 
 ## 计量和状态
 
-[flow410](../cmd/meter/main.go) 以 root 运行，在两套 mangle 表的 PREROUTING 和 POSTROUTING 上匹配 wwan+，读取跳转到 FLOW410 的字节计数。统计覆盖本机和经热点转发的数据。无拦截时自定义链为空，超过额度时加入 DROP。检查周期约 3 秒，没有逐包硬额度保证。
+[flow410](../cmd/meter/main.go) 以 root 运行，在两套 mangle 表的 PREROUTING 和 POSTROUTING 上匹配 wwan+，读取跳转到 FLOW410 的字节计数。统计覆盖本机和经热点转发的数据。无拦截时自定义链为空，启用保护且所有有效余额耗尽时加入 DROP。检查周期约 3 秒，没有逐包硬额度保证。
 
 | 字段 | 含义 |
 | --- | --- |
@@ -31,6 +31,10 @@ flowchart TD
 | Since、Period、Next | 计量开始时间、本期起始日、下期重置日 |
 | Blocked、Error | 当前拦截标记和最近错误 |
 | Boot、Raw | 启动标识与四个原始计数，按 IPv4 收发、IPv6 收发排序 |
+
+[账本代码](../cmd/meter/ledger.go)按新增用量分配扣减，拦截期间只推进原始计数，避免被拦截的重试耗尽新包。Balance 提供 BaseLeft、CarryLeft、PackLeft、Left 和预计结转 CarryOut，均以字节为单位。Packs 中 Used 是累计已用，ThisPeriod 是本期已用。History 记录最近 12 期。
+
+POST 先读取 GET 返回的 Revision，每次修改都带上该值。修改成功或跨期后 Revision 增加，过期请求返回 409，请先重新读取。Action 为 plan 时提交完整设置（Limit、Offset、Day、Warn、Enabled、Rollover、Cap、Priority）。Priority 可选 expiry、base 或 packs。add 传 Name、Amount、Expiry（YYYY-MM-DD），close 传 ID，carry 传需要替换的剩余 Amount。旧版账本无需手工迁移，缺失字段按关闭结转、无加油包处理。
 
 每轮计算增量。启动标识变化或计数回退时，按当前计数重新累计。状态写到临时文件后重命名。重启与保存设置时会尝试落盘，突然断电可能损失最近的增量。流量服务停止后已下发的防火墙规则仍在，见[紧急恢复](recovery.md)。
 
@@ -61,7 +65,7 @@ adb -d shell 'unshare -n sh /opt/flow410/test-net.sh'
 | 场景 | 结果与边界 |
 | --- | --- |
 | 实机蜂窝网络 | wwan0 网卡统计为零时，mangle 规则仍能记录 IPv4、IPv6 字节 |
-| 隔离网络 | 两种协议均可在超额后拦截，取消保护后恢复。没有在实际套餐上耗尽额度 |
+| 隔离网络 | 两种协议均可在超额后拦截，登记加油包后恢复，停用后再次拦截，取消保护后恢复。没有在实际套餐上耗尽额度 |
 | 浏览器 | 未登录读取用量返回 401，登录后 200。验证保存设置、页面刷新及 390 像素宽布局 |
 | 热点入口 | 在设备上绑定 wlan0 请求首页及未认证接口，分别成功返回页面与 401。未覆盖所有手机浏览器 |
 | 持久化 | 重启流量服务前后上传和下载均保持 452 字节。已启用 systemd 自启动，未进行整机断电恢复测试 |

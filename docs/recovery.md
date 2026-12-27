@@ -60,11 +60,15 @@ cd /opt/simadmin
 
 原版 OTA 独立进行，不更新本扩展。升级原版前备份原版数据和配置，升级后复查登录状态、流量卡片、保存设置、短信入口和蜂窝拨号。原版页面布局或认证字段改变后，原版入口仍可用于排障。
 
+本次结转功能同时更新两个程序和隔离测试脚本。旧版 usage.json 会被新版自动读取。升级前先备份，回退旧程序会忽略新字段，切勿在多版本间反复切换。升级后请刷新页面并核对月额度、期初用量、重置日和保护开关。测试脚本必须与流量服务版本一致。
+
 仅替换扩展程序时，在电脑仓库根目录执行以下操作。先通过页面关闭拦截。保留上一版文件和本机状态。若新版本涉及 systemd 单元变化，请另外对比部署文件再更新。
 
 ```sh
 go test ./cmd/...
 sh build.sh
+adb -d shell 'cp -p /var/lib/flow410/usage.json /var/lib/flow410/usage.before-update.json'
+adb -d push deploy/test-net.sh /opt/flow410/test-net.sh
 adb -d push .build/center /opt/flow410/center.new
 adb -d push .build/meter /opt/flow410/meter.new
 adb -d shell 'set -e; cd /opt/flow410; chmod 755 *.new; cp -p center center.old; cp -p meter meter.old; mv center.new center; mv meter.new meter; systemctl restart flow410 center410; systemctl start center410-wifi.socket'

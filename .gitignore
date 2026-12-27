@@ -1,0 +1,12 @@
+.build/
+.simadmin-deploy/
+SimAdmin-login.txt
+.DS_Store
+*.key
+*.pem
+.env
+.env.*
+usage.json
+usage.json.tmp
+*.db
+*.db-*

@@ -1,0 +1,8 @@
+[Unit]
+Description=Hotspot access to 410 center
+After=center410.service
+Requires=center410.service
+[Service]
+ExecStart=/lib/systemd/systemd-socket-proxyd 127.0.0.1:13080
+DynamicUser=yes
+NoNewPrivileges=yes

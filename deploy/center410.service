@@ -1,0 +1,15 @@
+[Unit]
+Description=410 management center
+After=flow410.service simadmin.service
+Wants=flow410.service simadmin.service
+[Service]
+User=flow410
+Group=flow410
+ExecStart=/opt/flow410/center
+Restart=on-failure
+RestartSec=4
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=yes
+[Install]
+WantedBy=multi-user.target

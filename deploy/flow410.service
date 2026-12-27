@@ -1,0 +1,18 @@
+[Unit]
+Description=4G usage and limits
+After=local-fs.target
+[Service]
+WorkingDirectory=/var/lib/flow410
+StateDirectory=flow410
+StateDirectoryMode=0700
+RuntimeDirectory=flow410
+RuntimeDirectoryMode=0750
+Group=flow410
+ExecStart=/opt/flow410/meter
+Restart=on-failure
+RestartSec=4
+ProtectSystem=full
+ProtectHome=true
+NoNewPrivileges=yes
+[Install]
+WantedBy=multi-user.target

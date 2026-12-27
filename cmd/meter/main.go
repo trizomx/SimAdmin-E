@@ -276,7 +276,13 @@ func main() {
 	if e = os.Chmod(path, 0660); e != nil {
 		log.Fatal(e)
 	}
-	go func() { log.Fatal(http.Serve(l, http.HandlerFunc(handle))) }()
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", handle)
+	if os.Getenv("FLOW_SOCKET") == "" {
+		go wifi.poll()
+		mux.HandleFunc("/_410/radio", wifi.serve)
+	}
+	go func() { log.Fatal(http.Serve(l, mux)) }()
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT)
 	for {

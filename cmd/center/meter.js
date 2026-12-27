@@ -22,11 +22,12 @@ input[type=checkbox]{accent-color:#1296db;vertical-align:middle;width:17px;heigh
 .entry{padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.entry small{display:block;margin-top:3px}.entry button{margin-left:auto;font-size:12px}
 #cancel{padding:5px 9px}h3{margin:0}dialog header{margin-bottom:10px}dialog small{display:block}
 @media(max-width:480px){dialog{padding:16px}.pools strong{font-size:14px}.pools{gap:6px}.pools span{font-size:12px}nav button{font-size:13px}}
+#radioLink{display:flex;align-items:center;gap:7px;text-decoration:none;color:var(--blue);font-size:14px;font-weight:600;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}#radioLink small{margin-left:auto;font-weight:400}
 </style>
 <section><header><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20V9h4v11H3zm7 0V3h4v17h-4zm7 0v-7h4v7h-4z"/></svg><strong>流量管理</strong><span id="pill">读取中</span><button id="edit" disabled>套餐设置</button></header>
 <div class="metrics"><div><span>本期已用</span><b id="used">—</b></div><div><span>剩余流量</span><b id="left">—</b></div><div><span>↓ 下载</span><b id="rx">—</b></div><div><span>↑ 上传</span><b id="tx">—</b></div></div>
 <div class="pools"><button id="regular"><span>月套餐剩余</span><strong id="base">—</strong></button><button id="carryBtn"><span>结转剩余</span><strong id="carried">—</strong></button><button id="packBtn"><span>加油包剩余 ＋</span><strong id="extra">—</strong></button></div>
-<div class="track" id="track" hidden><div id="bar"></div></div><div class="row"><small id="period"></small><small class="right" id="info"></small></div><div id="note" role="status"></div></section>
+<div class="track" id="track" hidden><div id="bar"></div></div><div class="row"><small id="period"></small><small class="right" id="info"></small></div><div id="note" role="status"></div><a id="radioLink" href="/_410/wifi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 8Q12 0 22 8M5.5 12Q12 6.5 18.5 12M9 16Q12 13 15 16"/><circle cx="12" cy="20" r="1"/></svg>无线诊断<small>实时速率 · 连接记录</small> ›</a></section>
 <dialog id="dialog"><header><h3>流量管理</h3><button id="cancel">关闭</button></header>
 <nav><button data-page="plan">月套餐</button><button data-page="roll">流量结转</button><button data-page="pack">加油包</button><button data-page="past">历史账单</button></nav>
 <form id="form">
@@ -143,6 +144,17 @@ async function submit(p){
  catch{$('error').textContent='未确认保存结果，请刷新后检查。'}finally{busy=false}
 }
 function mount(){
+ for(const node of document.querySelectorAll('.MuiDrawer-paper .MuiListItemText-primary')){
+  if(node.textContent.trim()!=='设备网络')continue
+  const li=node.closest('li')
+  if(!li||li.parentElement.querySelector('[data-flow-link]'))continue
+  const item=document.createElement('li'),link=document.createElement('a')
+  item.dataset.flowLink='true'
+  link.href='/_410/wifi'
+  link.style.cssText='display:flex;align-items:center;min-height:44px;font-size:14px;text-decoration:none;color:inherit;margin-bottom:4px'
+  link.innerHTML='<svg width="48" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path d="M2 8Q12 0 22 8M5.5 12Q12 6.5 18.5 12M9 16Q12 13 15 16"/><circle cx="12" cy="20" r="1"/></svg>无线诊断'
+  item.append(link);li.after(item)
+ }
  if(location.pathname!='/'){if(card.isConnected)card.remove();return}
  const grid=document.querySelector('main .MuiStack-root > .MuiGrid-container')
  if(!grid)return

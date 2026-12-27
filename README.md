@@ -6,13 +6,14 @@
 
 ![桌面端流量卡片，默认仅统计](docs/images/card.png)
 
-[安装与验收](docs/install.md) · [套餐设置](docs/usage.md) · [温度排查](docs/temperature.md) · [故障恢复与卸载](docs/recovery.md) · [原理与测试](docs/development.md) · [上游来源与许可](UPSTREAM.md)
+[安装与验收](docs/install.md) · [套餐设置](docs/usage.md) · [无线诊断](docs/wireless.md) · [温度排查](docs/temperature.md) · [故障恢复与卸载](docs/recovery.md) · [原理与测试](docs/development.md) · [上游来源与许可](UPSTREAM.md)
 
 ## 从哪里开始
 
 | 当前情况 | 下一步 |
 | --- | --- |
 | 已经装好本扩展 | 手机连设备热点，打开 [管理中心](http://192.168.69.1/)，在首页点「套餐设置」 |
+| 热点掉线或看视频卡顿 | 首页或侧栏「网络」打开[无线诊断](docs/wireless.md)，对照速率曲线、发送失败和断开时间 |
 | 已有 SimAdmin | 确认原版在设备本机 3000 端口运行，并已启用密码保护，再按[部署步骤](docs/install.md#构建和部署)安装 |
 | 只有 Debian | 先读[原版安装说明](upstream/SimAdmin/docs/install.md)，确认架构、基带、网络管理和登录正常 |
 | 正在维护固件 | 查看[扩展与原版的边界](docs/development.md)及[上游源码快照](upstream/SimAdmin/) |

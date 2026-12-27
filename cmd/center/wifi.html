@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无线诊断 · SimAdmin-E</title>
+<style>
+*{box-sizing:border-box}body{--ink:#0f1c32;--muted:#53667f;--paper:#ffffffed;--line:#dde7f0;--blue:#087fbf;--soft:#e7f5ff;--green:#008d69;--warn:#b45309;--bg:#f6f9fd;margin:0;color:var(--ink);background:radial-gradient(900px 520px at 85% -12%,#e0ebff,transparent),var(--bg);font:14px/1.55 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+main,nav{max-width:1120px;margin:auto;padding:0 24px}nav,.row,h2,.legend,footer,.tabs{display:flex;align-items:center;gap:10px}nav{height:64px}a{color:var(--blue);text-decoration:none;font-weight:600}a:hover{text-decoration:underline}
+header{background:var(--paper);border-bottom:1px solid var(--line)}strong{font-size:18px}svg{flex:none}small,.muted,time{color:var(--muted);font-size:13px}.right{margin-left:auto}.row{flex-wrap:wrap}h1{font-size:26px;margin:0 0 3px}h2{font-size:17px;margin:0 0 14px;font-weight:700}h2 svg{color:#1296db}
+button{cursor:pointer;font:inherit;padding:8px 14px;background:var(--soft);color:var(--blue);border:0;border-radius:8px;font-weight:600}button:hover{filter:brightness(.96)}button:disabled{cursor:default;opacity:.58}
+.heading{margin:24px 0 18px}section,dialog{padding:20px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 5px 20px #16375204;color:inherit}section{margin-bottom:16px}.badge{display:inline-flex;gap:7px;align-items:center;border-radius:18px;background:var(--soft);color:var(--blue);padding:4px 10px;font-size:13px;font-weight:600}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor}
+#ssid{overflow-wrap:anywhere}.details{display:flex;gap:14px;flex-wrap:wrap;margin-left:auto;color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:16px;border-top:1px solid var(--line);padding-top:16px;gap:16px}
+.stats b{font-size:26px;display:block;font-weight:680}.stats span{font-size:13px;color:var(--muted)}.down{color:var(--blue)}.up{color:var(--green)}
+.tabs{gap:3px;background:var(--bg);border-radius:9px;padding:3px}.tabs button{font-weight:500;background:transparent;font-size:13px;padding:5px 11px;color:var(--muted)}.tabs button[aria-pressed=true]{background:var(--soft);color:var(--blue);font-weight:650}
+.legend{gap:16px;font-size:13px;flex-wrap:wrap;margin:10px 0}.legend .dot{margin-right:5px}
+canvas{display:block;width:100%;height:205px}.columns{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:start}
+#events{max-height:285px;overflow:auto}.event{display:flex;align-items:baseline;gap:10px;border-top:1px solid var(--line);padding:10px 0}.event time{white-space:nowrap}.event .dot{width:7px;height:7px;flex:none}.event:first-child{border-top:none}
+.station{padding:12px 0;border-top:1px solid var(--line)}.station b{font-size:15px}.station div{margin-bottom:5px}.empty{text-align:center;padding:22px 0 28px;color:var(--muted)}.empty svg{display:block;margin:0 auto 12px;color:var(--blue)}
+#alert,#result{margin:10px 0;padding:11px 15px;background:var(--soft);border-radius:10px}#alert{color:var(--warn);background:#ff950019}#alert:empty,#result:empty{display:none}
+dialog{width:min(90vw,420px);background:var(--bg)}dialog::backdrop{background:#07193277}footer{justify-content:flex-end}#confirm{background:#bf411f;color:white}#plotRead{min-height:20px;display:block}details{color:var(--muted);font-size:13px;margin:0 0 28px}summary{cursor:pointer;color:var(--blue)}
+@media(max-width:760px){nav,main{padding:0 14px}.columns{display:block}.stats{grid-template-columns:1fr 1fr;gap:9px}.stats b{font-size:22px}section{padding:15px}.details{width:100%;gap:10px;font-size:13px}.heading{margin:15px 0}h1{font-size:22px}h2{font-size:16px}nav{height:54px}strong{font-size:16px}#live{display:none}.event{font-size:13px}.tabs button{padding:4px 7px}.heading button{padding:7px 10px}canvas{height:170px}.legend{gap:10px}}
+@media(prefers-color-scheme:dark){body{--ink:#edf5ff;--muted:#acbdd1;--paper:#101d30;--line:#253751;--blue:#54bfff;--soft:#163651;--green:#37d8a5;--warn:#ffbf72;--bg:#081120;background:var(--bg)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="wifi" viewBox="0 0 24 24"><path d="M2 8Q12 0 22 8M5 12Q12 6 19 12M8 16Q12 12 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="19" r="1.8" fill="currentColor"/></symbol>
+<symbol id="pulse" viewBox="0 0 24 24"><path d="M1 13h5l4-9 4 16 4-9h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><path d="M12 6v7l4 2M4 5v5H0M4 10a9 9 0 1 1 1 7" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+</defs></svg>
+<header><nav><a href="/">‹ 返回管理中心</a><small class="right" id="live"></small><strong>SimAdmin-E</strong></nav></header>
+<main>
+<div class="row heading"><div><h1>无线诊断</h1><small>热点 wlan0 · 每 5 秒更新</small></div><button id="restart" class="right" disabled>重启无线模块</button></div>
+<div id="alert" role="alert"></div><div id="result" role="status"></div>
+<section>
+<div class="row"><svg width="25" height="25" class="down"><use href="#wifi"/></svg><strong id="ssid">读取热点状态</strong><span class="badge" id="state">连接中</span><div class="details" id="info"></div></div>
+<div class="stats">
+<div><span>热点下行 · 发往终端</span><b id="down" class="down">—</b></div>
+<div><span>热点上行 · 来自终端</span><b class="up" id="up">—</b></div>
+<div><span>已认证终端</span><b id="count">—</b></div>
+<div><span>最近采样发送失败</span><b id="fail">—</b></div>
+</div></section>
+<section><div class="row"><h2 style="margin:0"><svg width="22" height="22"><use href="#pulse"/></svg>传输速率</h2><div class="tabs right" id="tabs"><button data-m="5" aria-pressed="true">5 分钟</button><button data-m="15">15 分钟</button><button data-m="30">30 分钟</button></div></div>
+<div class="legend"><span class="down"><i class="dot"></i>下行</span><span class="up"><i class="dot"></i>上行</span><span class="muted right" id="peak"></span></div>
+<canvas id="plot" aria-label="热点上传下载历史折线图"></canvas><small id="plotRead">指向或轻触曲线查看采样值</small></section>
+<div class="columns">
+<section><h2><svg width="21" height="21"><use href="#wifi"/></svg>连接终端</h2><div id="clients"></div><small>无线速率为驱动上报的链路值，空闲时可能下降。上方曲线按实际传输字节计算，包含本地管理流量。</small></section>
+<section><h2><svg width="22" height="22"><use href="#clock"/></svg>连接与告警记录<small class="right">北京时间</small></h2><div id="events"></div></section>
+</div>
+<details><summary>诊断规则与记录范围</summary><p>每次采样新增发送失败 ≥ 5 次、信号低于 −75 dBm、长时间未完成认证或热点离线时提示。热点下行 ≥ 0.05 Mbps 且终端活跃、发送链路速率连续 3 次不超过 2 Mbps 时提示低速。多终端共享总下行，提示仅供排查。</p><p>扩展只告警，不自动重启。曲线保留最近 360 个采样点，扩展重启后重新累计。连接记录来自本次开机的 wpa_supplicant 日志，终端只显示 MAC 地址末四位。系统自带的无线监控程序独立运行。</p></details>
+<dialog id="confirmBox"><h2>重启无线模块？</h2><p>所有 Wi-Fi 终端会暂时断开。棒子会重新加载 wcn36xx 驱动并恢复原热点，通常需要约 20 秒。请保留 USB 连接作为备用管理通道。</p><p>不会重启整机或重置流量账本。</p><footer><button id="cancel">取消</button><button id="confirm">确认重启</button></footer></dialog>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+let data,minutes=5,loading=false,pending=false,selection=0
+const stamp=t=>new Date((t+28800)*1000).toISOString().slice(5,19).replace('T',' ')
+const rate=v=>v>=1?v.toFixed(2)+' Mbps':v?Math.round(v*1000)+' Kbps':'0 Kbps'
+function node(tag,text,cls=''){let n=document.createElement(tag);n.textContent=text;n.className=cls;return n}
+function draw(){
+ if(!data?.Points?.length)return
+ const cvs=$('plot'),w=cvs.clientWidth,h=cvs.clientHeight,ratio=window.devicePixelRatio||1
+ cvs.width=w*ratio;cvs.height=h*ratio
+ const ctx=cvs.getContext('2d'),css=getComputedStyle(document.body),color=k=>css.getPropertyValue('--'+k)
+ ctx.scale(ratio,ratio);ctx.font='11px system-ui'
+ const end=data.Points.at(-1).At,start=end-minutes*60,pts=data.Points.filter(p=>p.At>=start&&p.At<=end)
+ const peak=Math.max(...pts.map(p=>p.Down)),max=Math.max(.004,peak,...pts.map(p=>p.Up))*1.15
+ const left=44,right=w-17,top=17,bottom=h-26,x=t=>left+(right-left)*(t-start)/(end-start),y=v=>bottom-v/max*(bottom-top)
+ $('peak').textContent='下行峰值 '+rate(peak)
+ ctx.fillStyle=color('muted');ctx.fillText(max<1?'Kbps':'Mbps',0,10)
+ for(let i=0;i<=4;i++){
+ const v=i*max/4,px=left+(right-left)*i/4
+ ctx.strokeStyle=color('line');ctx.beginPath();ctx.moveTo(left,y(v));ctx.lineTo(right,y(v));ctx.stroke()
+ ctx.fillText(Number((v*(max<1?1000:1)).toFixed(2)),0,y(v)+4)
+ ctx.fillText(stamp(start+i*(end-start)/4).slice(6,11),px-15,h-5)
+ }
+ for(const [field,col] of [['Down','blue'],['Up','green']]){
+ ctx.beginPath();ctx.strokeStyle=color(col);ctx.lineWidth=2
+ let prev
+ for(const p of pts){if(!prev||p.At-prev>14)ctx.moveTo(x(p.At),y(p[field]));else ctx.lineTo(x(p.At),y(p[field]));prev=p.At}
+ ctx.stroke();ctx.beginPath();ctx.fillStyle=color(col);ctx.arc(right,y(pts.at(-1)[field]),3,0,Math.PI*2);ctx.fill()
+ }
+ if(selection){
+ const p=pts.reduce((a,b)=>Math.abs(x(a.At)-selection)<Math.abs(x(b.At)-selection)?a:b)
+ ctx.strokeStyle=color('muted');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x(p.At),top);ctx.lineTo(x(p.At),bottom);ctx.stroke()
+ $('plotRead').textContent=stamp(p.At).slice(6)+' · 下行 '+rate(p.Down)+' · 上行 '+rate(p.Up)+' · 失败 '+p.Fail+' 次'
+ }else $('plotRead').textContent='指向或轻触曲线查看采样值'
+}
+function render(r){
+ data=r;const p=r.Points?.at(-1);if(!p)return
+ $('live').textContent=stamp(p.At).slice(6)+' 更新'
+ $('ssid').textContent=r.SSID||'wlan0'
+ $('state').textContent=r.Mode==='AP'?'热点已开启':r.Mode||'离线'
+ $('info').replaceChildren(...['信道 '+(r.Channel||'—'),r.Power+' dBm','省电 '+({on:'开',off:'关'}[r.PowerSave]||'未知')].map(s=>node('span',s)))
+ $('alert').textContent=r.Warning
+ $('result').textContent=r.Restart
+ $('down').textContent=rate(p.Down);$('up').textContent=rate(p.Up)
+ $('count').textContent=p.Clients+' 台';$('fail').textContent=p.Fail+' 次'
+ $('restart').disabled=pending||r.Mode!=='AP'||r.NextRestart>0
+ $('restart').textContent=r.NextRestart?'冷却 '+r.NextRestart+' 秒':'重启无线模块'
+ const list=$('clients');list.replaceChildren()
+ if(!r.Stations.length)list.innerHTML='<div class="empty"><svg width="34" height="34"><use href="#wifi"/></svg>暂无连接终端</div>'
+ for(const c of r.Stations){
+ const box=node('div','','station'),row=node('div','','row')
+ row.append(node('b',c.ID),node('small',c.Authorized?'已认证':'认证中','badge'),node('b',c.Signal?c.Signal+' dBm':'—','right'))
+ box.append(row,node('div','发送 '+c.Tx+' Mbps　接收 '+c.Rx+' Mbps'),node('small','已连 '+Math.floor(c.Seconds/60)+' 分 '+c.Seconds%60+' 秒 · 累计失败 '+c.Failed+' 次'))
+ list.append(box)
+ }
+ const log=$('events'),scroll=log.scrollTop
+ log.replaceChildren()
+ for(const e of r.Events){
+ const row=node('div','','event'),tone=/已连接|开启|解除|恢复/.test(e.Text)?'var(--green)':/断开|关闭/.test(e.Text)?'var(--muted)':'var(--warn)'
+ const dot=node('i','','dot');dot.style.color=tone
+ row.append(dot,node('time',stamp(e.At)),node('span',e.Text));log.append(row)
+ }
+ if(!r.Events.length)log.append(node('div','本次开机暂无记录','empty'))
+ log.scrollTop=scroll;draw()
+}
+async function refresh(post=false){
+ if(!post&&(loading||pending||document.hidden))return
+ if(post)pending=true;else loading=true
+ try{
+ const res=await fetch('/_410/radio',{method:post?'POST':'GET',cache:'no-store',headers:post?{'X-Flow':'1','X-Wifi-Restart':'confirm'}:{},signal:AbortSignal.timeout(9000)})
+ if(res.status===401){$('alert').textContent='请返回管理中心登录并启用密码保护。';$('restart').disabled=true;return}
+ if(!res.ok)throw Error()
+ if(post||!pending)render(await res.json())
+ }catch{$('alert').textContent=post?'无法确认重启结果，请稍候检查。':'暂时无法连接设备，保留上次采样，正在重试。';$('restart').disabled=true}
+ finally{if(post)pending=false;else loading=false}
+}
+$('restart').onclick=()=>$('confirmBox').showModal()
+$('cancel').onclick=()=>$('confirmBox').close()
+$('confirm').onclick=()=>{$('confirmBox').close();$('restart').disabled=true;refresh(true)}
+for(const b of document.querySelectorAll('#tabs button'))b.onclick=()=>{minutes=+b.dataset.m;for(const k of b.parentNode.children)k.setAttribute('aria-pressed',k===b);selection=0;draw()}
+$('plot').onpointermove=$('plot').onpointerdown=e=>{selection=e.offsetX;draw()}
+$('plot').onpointerleave=()=>{selection=0;draw()}
+window.addEventListener('resize',draw)
+document.addEventListener('visibilitychange',()=>refresh())
+refresh();setInterval(()=>refresh(),5000)
+</script>
+</body></html>

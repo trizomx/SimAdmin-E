@@ -5,4 +5,4 @@ ListenStream=192.168.69.1:80
 BindToDevice=wlan0
 FreeBind=yes
 [Install]
-WantedBy=sockets.target
+WantedBy=sockets.target sys-subsystem-net-devices-wlan0.device

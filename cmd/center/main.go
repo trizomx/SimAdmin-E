@@ -18,6 +18,9 @@ import (
 
 //go:embed meter.js
 var js []byte
+
+//go:embed wifi.html
+var wireless []byte
 var auth = &http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
 func allowed(r *http.Request) bool {
@@ -77,7 +80,11 @@ func main() {
 			case "/_410/meter.js":
 				w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 				w.Write(js)
-			case "/_410/usage":
+			case "/_410/wifi":
+				w.Header().Set("Content-Type", "text/html; charset=utf-8")
+				w.Header().Set("X-Frame-Options", "DENY")
+				w.Write(wireless)
+			case "/_410/usage", "/_410/radio":
 				if r.Method != "GET" && (r.Method != "POST" || r.Header.Get("X-Flow") != "1" || r.Header.Get("Origin") != "http://"+r.Host) {
 					http.Error(w, "Invalid request", 403)
 					return

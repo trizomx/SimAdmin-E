@@ -1,6 +1,7 @@
 [Unit]
 Description=Hotspot access to 410 center
-After=center410.service
+BindsTo=center410-wifi.socket
+After=center410.service center410-wifi.socket
 Requires=center410.service
 [Service]
 ExecStart=/lib/systemd/systemd-socket-proxyd 127.0.0.1:13080

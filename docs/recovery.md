@@ -60,7 +60,7 @@ cd /opt/simadmin
 
 原版 OTA 独立进行，不更新本扩展。升级原版前备份原版数据和配置，升级后复查登录状态、流量卡片、保存设置、短信入口和蜂窝拨号。原版页面布局或认证字段改变后，原版入口仍可用于排障。
 
-本次结转功能同时更新两个程序和隔离测试脚本。旧版 usage.json 会被新版自动读取。升级前先备份，回退旧程序会忽略新字段，切勿在多版本间反复切换。升级后请刷新页面并核对月额度、期初用量、重置日和保护开关。测试脚本必须与流量服务版本一致。
+[无线诊断](wireless.md)需要同时升级两个程序和重启脚本。旧版 usage.json 会被新版自动读取。升级前先备份，回退旧程序会忽略新字段，切勿在多版本间反复切换。升级后请刷新页面并核对月额度、期初用量、重置日和保护开关。测试脚本必须与流量服务版本一致。
 
 仅替换扩展程序时，在电脑仓库根目录执行以下操作。先通过页面关闭拦截。保留上一版文件和本机状态。若新版本涉及 systemd 单元变化，请另外对比部署文件再更新。
 
@@ -68,10 +68,18 @@ cd /opt/simadmin
 go test ./cmd/...
 sh build.sh
 adb -d shell 'cp -p /var/lib/flow410/usage.json /var/lib/flow410/usage.before-update.json'
-adb -d push deploy/test-net.sh /opt/flow410/test-net.sh
+adb -d push deploy/test-net.sh deploy/restart-wifi.sh /opt/flow410/
+adb -d shell 'cd /opt/flow410 && chown root:root restart-wifi.sh && chmod 644 restart-wifi.sh'
 adb -d push .build/center /opt/flow410/center.new
 adb -d push .build/meter /opt/flow410/meter.new
-adb -d shell 'set -e; cd /opt/flow410; chmod 755 *.new; cp -p center center.old; cp -p meter meter.old; mv center.new center; mv meter.new meter; systemctl restart flow410 center410; systemctl start center410-wifi.socket'
+adb -d shell 'set -e; cd /opt/flow410; chmod 755 *.new; cp -p center center.old; cp -p meter meter.old; mv center.new center; mv meter.new meter; systemctl restart flow410 center410; if systemctl is-enabled --quiet center410-wifi.socket; then systemctl start center410-wifi.socket; fi'
+```
+
+若沿用默认热点配置，首次升级无线诊断时还要更新下面两个单元，让 wlan0 重建后能重新绑定管理入口。自定义地址请先合并本机修改。仅使用 USB 时跳过这一步。
+
+```sh
+adb -d push deploy/center410-wifi.service deploy/center410-wifi.socket /opt/flow410/
+adb -d shell 'set -e; cd /opt/flow410; cp center410-wifi.service center410-wifi.socket /etc/systemd/system/; systemctl daemon-reload; systemctl enable center410-wifi.socket; systemctl restart center410-wifi.socket'
 ```
 
 在棒子上回退程序版本。

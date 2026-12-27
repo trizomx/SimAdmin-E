@@ -3,7 +3,8 @@ set -eu
 cd /opt/flow410
 id flow410 >/dev/null 2>&1 || useradd -r -U -M -s /usr/sbin/nologin flow410
 chmod 755 . center meter
-chmod 644 *.service *.socket
+chown root:root . center meter restart-wifi.sh
+chmod 644 *.service *.socket restart-wifi.sh
 cp *.service *.socket /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable flow410.service center410.service center410-wifi.socket
